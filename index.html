@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>TikTok Pulse</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #fff;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .video-bg {
+      width: 100%;
+      height: 100vh;
+      background: #1db954;
+      position: relative;
+    }
+    video.bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ── BOTTOM SHEET ── */
+    .sheet {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 58vh;
+      min-height: 420px;
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      z-index: 20;
+      transform: translateY(110%);
+      transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 24px 36px;
+      overflow: hidden;
+    }
+    .sheet.open { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 36px; height: 4px;
+      background: #ddd;
+      border-radius: 2px;
+      margin: 12px auto 16px;
+      flex-shrink: 0;
+    }
+
+    /* CONGRATS */
+    .congrats {
+      font-size: 20px;
+      font-weight: 900;
+      color: #111;
+      letter-spacing: 0.03em;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ── ИЛЛЮСТРАЦИЯ ── */
+    .illustration {
+      position: relative;
+      width: 200px;
+      height: 110px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .star {
+      position: absolute;
+      color: #111;
+      animation: twinkle 2.2s ease-in-out infinite;
+      line-height: 1;
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: 0.2; transform: scale(0.7); }
+      50%      { opacity: 1;   transform: scale(1.2); }
+    }
+    .film {
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 78px; height: 60px;
+      background: #c8e05c;
+      border-radius: 8px;
+      transform: rotate(-8deg);
+      animation: floatFilm 3s ease-in-out infinite;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .film::before, .film::after {
+      content: '';
+      position: absolute;
+      width: 7px; background: #afc94a;
+      top: 6px; bottom: 6px; border-radius: 2px;
+    }
+    .film::before { left: 4px; }
+    .film::after  { right: 4px; }
+    .film-icon {
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 9px 0 9px 15px;
+      border-color: transparent transparent transparent #8aaa30;
+      margin-left: 3px; position: relative; z-index: 1;
+    }
+    @keyframes floatFilm {
+      0%,100% { transform: rotate(-8deg) translateY(0); }
+      50%      { transform: rotate(-8deg) translateY(-7px); }
+    }
+    .mic {
+      position: absolute;
+      right: 42px; bottom: 14px;
+      transform: rotate(30deg);
+      animation: floatMic 2.6s ease-in-out infinite;
+      animation-delay: 0.5s;
+    }
+    .mic-head { width: 12px; height: 12px; background: #222; border-radius: 50%; margin: 0 auto 1px; }
+    .mic-stick { width: 2.5px; height: 22px; background: #222; border-radius: 2px; margin: 0 auto; }
+    @keyframes floatMic {
+      0%,100% { transform: rotate(30deg) translateY(0); }
+      50%      { transform: rotate(30deg) translateY(-6px); }
+    }
+    .tt-big {
+      position: absolute;
+      top: 0; right: 10px;
+      width: 72px; height: 72px;
+      background: #7c6ff7;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      animation: floatBig 3.5s ease-in-out infinite;
+      animation-delay: 0.2s;
+    }
+    .tt-small {
+      position: absolute;
+      top: 18px; right: 76px;
+      width: 52px; height: 52px;
+      background: #9180f9;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      animation: floatBig 3s ease-in-out infinite;
+      animation-delay: 0.9s;
+    }
+    @keyframes floatBig {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+    .tt-svg { width: 55%; height: 55%; }
+
+    /* ── БРЕНД ── */
+    .brand-name {
+      font-size: 26px; font-weight: 900;
+      color: #111;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .subtitle-row {
+      display: flex; align-items: center; gap: 7px;
+      margin-bottom: 8px; flex-shrink: 0;
+    }
+    .sub-line { height: 2px; width: 24px; border-radius: 1px; }
+    .sub-cyan { background: #25d4c7; }
+    .sub-red  { background: #fe2c55; }
+    .sub-text { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #666; }
+
+    .tagline {
+      font-size: 14px; font-weight: 700;
+      color: #111;
+      margin-bottom: 20px;
+      flex-shrink: 0;
+    }
+
+    /* ── РОЗОВАЯ КНОПКА ── */
+    .btn-learn {
+      width: 100%;
+      padding: 17px;
+      background: #ff4d6d;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: auto;
+    }
+    .btn-learn:active {
+      background: #e8344f;
+      transform: scale(0.97);
+    }
+
+    /* ── КОНФЕТТИ ── */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="video-bg">
+    <video class="bg-video" autoplay muted loop playsinline>
+      <source src="Ad_details__61_.mp4" type="video/mp4" />
+    </video>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+
+    <p class="congrats">CONGRATULATIONS!</p>
+
+    <div class="illustration">
+      <span class="star" style="top:2px;left:4px;font-size:16px;animation-delay:0s;">✦</span>
+      <span class="star" style="top:0px;left:68px;font-size:9px;animation-delay:0.4s;">✦</span>
+      <span class="star" style="top:6px;left:82px;font-size:6px;animation-delay:1.1s;">●</span>
+      <span class="star" style="bottom:52px;left:2px;font-size:18px;animation-delay:1.4s;">×</span>
+      <span class="star" style="bottom:4px;right:2px;font-size:14px;animation-delay:0.7s;">×</span>
+      <span class="star" style="top:44px;left:14px;font-size:7px;animation-delay:1.9s;">●</span>
+      <div class="film"><div class="film-icon"></div></div>
+      <div class="mic"><div class="mic-head"></div><div class="mic-stick"></div></div>
+      <div class="tt-big">
+        <svg class="tt-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M38.4 10.3c-2.4-.9-4.4-2.7-5.5-5-.3-.7-.5-1.4-.6-2.1H27v22.5c0 2.8-2.3 5.1-5.1 5.1s-5.1-2.3-5.1-5.1 2.3-5.1 5.1-5.1c.5 0 1 .1 1.5.2v-5.7c-.5-.1-1-.1-1.5-.1C14 14.9 9 19.9 9 26.1c0 6.2 5 11.2 11.2 11.2 6.2 0 11.2-5 11.2-11.2V17.8c2.3 1.3 4.8 2 7.5 2V14c-1.4 0-2.6-.3-3.5-.8" fill="white"/>
+        </svg>
+      </div>
+      <div class="tt-small">
+        <svg class="tt-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M38.4 10.3c-2.4-.9-4.4-2.7-5.5-5-.3-.7-.5-1.4-.6-2.1H27v22.5c0 2.8-2.3 5.1-5.1 5.1s-5.1-2.3-5.1-5.1 2.3-5.1 5.1-5.1c.5 0 1 .1 1.5.2v-5.7c-.5-.1-1-.1-1.5-.1C14 14.9 9 19.9 9 26.1c0 6.2 5 11.2 11.2 11.2 6.2 0 11.2-5 11.2-11.2V17.8c2.3 1.3 4.8 2 7.5 2V14c-1.4 0-2.6-.3-3.5-.8" fill="white"/>
+        </svg>
+      </div>
+    </div>
+
+    <p class="brand-name">TikTok Pulse</p>
+    <div class="subtitle-row">
+      <div class="sub-line sub-cyan"></div>
+      <span class="sub-text">AFFILIATE MARKETING PROGRAM</span>
+      <div class="sub-line sub-red"></div>
+    </div>
+    <p class="tagline">You have been selected!</p>
+
+    <button class="btn-learn" id="learnBtn">LEARN MORE</button>
+  </div>
+
+  <script>
+    /* Открытие шита */
+    window.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () {
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('overlay').classList.add('visible');
+      }, 300);
+    });
+
+    document.getElementById('overlay').addEventListener('click', function () {
+      document.getElementById('sheet').classList.remove('open');
+      document.getElementById('overlay').classList.remove('visible');
+    });
+
+    /* Конфетти */
+    (function () {
+      var canvas = document.getElementById('confetti-canvas');
+      var ctx = canvas.getContext('2d');
+      var particles = [];
+      var animId = null;
+      var COLORS = ['#ff4d6d','#7c6ff7','#fe2c55','#25d4c7','#ffd700','#ff6b6b','#a8e063','#f9ca24','#fd79a8','#00cec9'];
+
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function rnd(a, b) { return a + Math.random() * (b - a); }
+
+      function burst(x, y, count) {
+        for (var i = 0; i < count; i++) {
+          particles.push({
+            x: x, y: y,
+            vx: rnd(-7, 7), vy: rnd(-20, -7),
+            angle: rnd(0, Math.PI * 2), spin: rnd(-0.28, 0.28),
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            w: rnd(7, 15), h: rnd(4, 9),
+            gravity: 0.55, opacity: 1,
+            shape: Math.random() > 0.5 ? 'rect' : 'circle'
+          });
+        }
+        if (!animId) loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(function (p) {
+          p.vy += p.gravity; p.x += p.vx; p.y += p.vy;
+          p.angle += p.spin; p.opacity -= 0.012;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.opacity);
+          ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'rect') { ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+          else { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        });
+        particles = particles.filter(function (p) { return p.opacity > 0 && p.y < canvas.height + 40; });
+        if (particles.length > 0) { animId = requestAnimationFrame(loop); }
+        else { animId = null; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      }
+
+      /* Конфетти только при нажатии на кнопку */
+      document.getElementById('learnBtn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        var rect = e.currentTarget.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top;
+        burst(cx, cy, 100);
+        setTimeout(function () { burst(cx - 80, cy + 10, 50); }, 80);
+        setTimeout(function () { burst(cx + 80, cy + 10, 50); }, 160);
+      });
+    })();
+  </script>
+
+</body>
+</html>
